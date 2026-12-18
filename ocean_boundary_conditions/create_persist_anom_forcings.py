@@ -13,9 +13,7 @@ import os
 dir_root = f"{PROJECT_ROOT}/data/"
 dir_ecmwf = dir_root + "ECMWF_seasonal_forecasts/"
 dir_era5 = dir_root + "ERA5/daily/"
-# dir_output = dir_root + "persist_anom_forcings/"
-# dir_output = dir_root + "persist_anom_forcings_9120/"
-dir_output = dir_root + "persist_anom_forcings_month/"
+dir_output = dir_root + "persist_anom_forcings_9120/"
 os.makedirs(dir_output, exist_ok=True)
 
 # Load ERA5 and ECMWF climatology
@@ -25,11 +23,6 @@ assert month_initial in [5, 11]
 year1 = 1991
 year2 = 2020
 
-# ds_clim_ecmwf = xr.open_dataset(dir_ecmwf+f'ECMWF_climatology_initial-{str(month_initial).zfill(2)}-01_1981-2010_160days.nc')
-# ds_clim_ecmwf = ds_clim_ecmwf.drop_vars(['tp'])
-
-# sst_clim_era5 = xr.open_dataarray(dir_era5+f'ERA5.sst.clim.1981-2010.05deg.nc')[..., ::2, ::2]
-# sic_clim_era5 = xr.open_dataarray(dir_era5+f'ERA5.sic.clim.1981-2010.05deg.nc')[..., ::2, ::2]
 sst_clim_era5 = xr.open_dataarray(dir_era5+f'ERA5.sst.clim.{year1}-{year2}.05deg.nc')[..., ::2, ::2]  # 后面的所有1981都改了！
 sic_clim_era5 = xr.open_dataarray(dir_era5+f'ERA5.sic.clim.{year1}-{year2}.05deg.nc')[..., ::2, ::2]
 # print(sst_clim_era5)
@@ -38,11 +31,7 @@ length = 161  # days
 steps = np.arange(0, length).astype(int) * 24
 time = np.datetime64(f"{year1}-{str(month_initial).zfill(2)}-01") + steps.astype("timedelta64[h]")
 date1 = np.datetime64(f'{year1}-{str(month_initial).zfill(2)}-01') + np.timedelta64(1, 'D')
-date_premonth1 = f'{year1}-{str(month_initial-1).zfill(2)}-01'
-date_premonth2 = f'{year1}-{str(month_initial).zfill(2)}-01'
 
-# sst_clim_era5_160d = ds_clim_ecmwf['sst'].copy()  # (step, latitude, longitude)
-# sic_clim_era5_160d = ds_clim_ecmwf['siconc'].copy()
 sst_clim_era5_161d = xr.DataArray(
     np.empty((length, sst_clim_era5.shape[-2], sst_clim_era5.shape[-1])),
     dims=["time", "latitude", "longitude"],
@@ -93,12 +82,8 @@ for year_initial in years_initial:
     
     ## generate SST anomaly 
     ##---- 1-day anomaly at the initial time (month_initial-01)
-    # sst_raw = sst_era5.sel(time=f'{year_initial}-{str(month_initial).zfill(2)}-01')
-    # sst_anom_initial = sst_raw - sst_clim_era5_161d[0].values  # 1-day anomaly
-    ##---- monthly anomaly of the previous month
-    sst_raw_prev_month = sst_era5.sel(time=slice(f'{year_initial}-{str(month_initial-1).zfill(2)}-01', f'{year_initial}-{str(month_initial).zfill(2)}-01'))
-    sst_clim_era5_prev_month = sst_clim_era5.sel(time=slice(date_premonth1, date_premonth2))
-    sst_anom_initial = sst_raw_prev_month.mean(dim='time') - sst_clim_era5_prev_month.mean(dim='time')  # monthly anomaly of the previous month
+    sst_raw = sst_era5.sel(time=f'{year_initial}-{str(month_initial).zfill(2)}-01')
+    sst_anom_initial = sst_raw - sst_clim_era5_161d[0].values  # 1-day anomaly
 
     # SST climatology + anomaly
     sst_new_161d = sst_clim_era5_161d + sst_anom_initial  # 3D + 2D
@@ -106,12 +91,8 @@ for year_initial in years_initial:
     
     ## generate SIC anomaly 
     ##---- 1-day anomaly at the initial time (month_initial-01)
-    # sic_raw = sic_era5.sel(time=f'{year_initial}-{str(month_initial).zfill(2)}-01')
-    # sic_anom_initial = sic_raw - sic_clim_era5_161d[0].values
-    ##---- monthly anomaly of the previous month
-    sic_raw_prev_month = sic_era5.sel(time=slice(f'{year_initial}-{str(month_initial-1).zfill(2)}-01', f'{year_initial}-{str(month_initial).zfill(2)}-01'))
-    sic_clim_era5_prev_month = sic_clim_era5.sel(time=slice(date_premonth1, date_premonth2))
-    sic_anom_initial = sic_raw_prev_month.mean(dim='time') - sic_clim_era5_prev_month.mean(dim='time')  # monthly anomaly of the previous month
+    sic_raw = sic_era5.sel(time=f'{year_initial}-{str(month_initial).zfill(2)}-01')
+    sic_anom_initial = sic_raw - sic_clim_era5_161d[0].values
 
     # SIC climatology + anomaly
     sic_new_161d = sic_clim_era5_161d + sic_anom_initial
